@@ -6,7 +6,7 @@
 #   ./setup.sh <part>...    only the given parts: driver sw qemu guest image
 #
 # Per node (/nix/store is local to each node, so each node links its own binaries):
-#   build/<node>/coyote_driver.ko   Coyote driver for the running kernel
+#   build/<node>/jigsaw_coyote.ko   Coyote driver for the running kernel (named jigsaw_coyote)
 #   build/<node>/sw/...             host- and device-side programs of every system
 #   build/<node>/qemu/              QEMU with the Jigsaw guest-facing device
 # Once, shared by both nodes:
@@ -42,8 +42,8 @@ build_driver() {
     rm -rf "$BUILD/driver"; mkdir -p "$BUILD"; cp -r "$COYOTE/driver" "$BUILD/driver"
     make -C "$BUILD/driver" KERNELDIR="$kdir" TARGET_PLATFORM=ultrascale_plus -j"$JOBS" >"$BUILD/driver.log" 2>&1 \
         || { tail -20 "$BUILD/driver.log"; die "driver build failed ($BUILD/driver.log)"; }
-    cp "$BUILD/driver/build/coyote_driver.ko" "$BUILD/coyote_driver.ko"
-    log "driver: $BUILD/coyote_driver.ko"
+    cp "$BUILD/driver/build/jigsaw_coyote.ko" "$BUILD/jigsaw_coyote.ko"
+    log "driver: $BUILD/jigsaw_coyote.ko"
 }
 
 # -------------------------------------------------------- Coyote programs --

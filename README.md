@@ -42,14 +42,16 @@ Sources (`./fetch.sh`, into `src/`):
 
 | component | repository | commit | what |
 |---|---|---|---|
-| Coyote | github.com/harshanavkis/Coyote | `ffc0df4d` (branch `jigsaw-nsdi27-ae`) | FPGA shell, Jigsaw host/device controllers, all host/device programs, driver |
+| Coyote | github.com/harshanavkis/Coyote | `9533c087` (branch `jigsaw-nsdi27-ae`) | FPGA shell, Jigsaw host/device controllers, all host/device programs, driver |
 | spdm-linux | github.com/harshanavkis/spdm-linux | `63c92832` | guest kernel (Jigsaw guest changes) and the guest benchmark module |
 | qemu | github.com/maxjae/qemu | `9b855bf9` | QEMU with the trapped guest device |
 | jigsaw-ns3-sim | github.com/harshanavkis/High-Precision-Congestion-Control | `b12fdb8` (branch `nsdi27-ae`) | HPCC ns-3 simulator with Jigsaw's request-response replay |
 | network stack | github.com/fpgasystems/fpga-network-stack | `9eda6ce9` | Coyote's RoCE stack (`./fetch.sh --hw`, bitstream builds only) |
 
-Coyote `ffc0df4d` is the commit the paper's experiments ran (`8d12dd29`) plus two build fixes for
-newer host kernels (Linux >= 6.13); they do not change the driver's behaviour.
+Coyote `9533c087` is the commit the paper's experiments ran (`8d12dd29`) plus two build fixes for
+newer host kernels (Linux >= 6.13) and a rename of the driver to `jigsaw_coyote` (module, PCI
+driver, `/dev/jigsaw_fpga_*`, `/sys/kernel/jigsaw_sysfs_*`), so that it coexists with other users'
+Coyote drivers for the nodes' other FPGAs. None of them changes the driver's behaviour.
 
 ## Testbed
 
@@ -148,9 +150,9 @@ built from). Several hours per design; not needed for the evaluation.
   over JTAG (`experiments/node.sh setup jigsaw_baseline` does this before failing), then warm-reboot
   the node; the programmed image survives the reboot and the card links. Contact us if you cannot
   reboot.
-- **"coyote_driver is loaded for another card"**: the nodes also hold a Versal V80 that other people
-  use. Every Coyote build names its driver `coyote_driver`, so ours cannot be loaded while theirs is;
-  the scripts never unload a driver that drives another card. Contact us.
+- The nodes also hold a Versal V80 that other people use, possibly with a stock Coyote driver.
+  Ours is named `jigsaw_coyote` and binds only the U280; the scripts never unload another driver
+  (if another driver claims the U280 after reprogramming, only the U280 is detached from it).
 - **A run fails repeatedly** (`attempts/<log>.<n>/` shows a timeout or nonzero RoCE counters):
   rerun the figure script; finished configurations are kept. If both FPGAs stop answering, see the
   first point.

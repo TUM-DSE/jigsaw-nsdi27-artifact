@@ -15,12 +15,13 @@ source "$(dirname "$0")/lib/env.sh"
 in_nix_shell "$@"
 set -u
 
-DRIVER_KO=$BUILD/coyote_driver.ko
+DRIVER_KO=$BUILD/jigsaw_coyote.ko
+DRIVER=jigsaw_coyote
 RUN_DIR=/tmp/jigsaw-ae-$(id -un)
 mkdir -p "$RUN_DIR"
 
-sysfs() {   # the Coyote sysfs directory of the U280 (setup unloads every other Coyote driver, so there is one)
-    local d=(/sys/kernel/coyote_sysfs_*)
+sysfs() {   # the sysfs directory of our driver (it drives only the U280)
+    local d=(/sys/kernel/jigsaw_sysfs_*)
     [ ${#d[@]} -eq 1 ] && [ -e "${d[0]}" ] && echo "${d[0]}"
 }
 
@@ -37,22 +38,20 @@ port_revive() {   # wake the U280's root port, take it out of secondary bus rese
     sleep 2; echo 1 | sudo tee /sys/bus/pci/rescan >/dev/null; sleep 2
 }
 
-unload_drivers() {   # unload Coyote-family drivers, but only if they drive nothing but our U280
-    local m d other
-    for m in coyote_driver loom_coyote; do
-        grep -q "^$m " /proc/modules || continue
-        other=""
-        for d in /sys/bus/pci/drivers/$m/0000:*; do
-            [ -e "$d" ] || continue
-            [ "$(basename "$d")" = "$U280_BDF" ] || other="$other $(basename "$d")"
-        done
-        # The module name is shared by every Coyote build, so a driver bound to another card (e.g. a
-        # V80 someone else is using) cannot coexist with ours: stop rather than unload it.
-        [ -z "$other" ] || die "$m is loaded for another card ($other), possibly another user's: not unloading it.
-       Ask its owner, or free the card, then run again."
-        log "unloading $m"
-        sudo rmmod "$m" || die "cannot unload $m (in use?)"
-    done
+unload_driver() {   # our own driver only; other drivers (other cards, other users) are never touched
+    if grep -q "^$DRIVER " /proc/modules; then
+        log "unloading $DRIVER"
+        sudo rmmod "$DRIVER" || die "cannot unload $DRIVER (still in use?)"
+    fi
+}
+
+release_u280() {   # detach the U280 from whatever other driver claimed it (device only, not the module)
+    local drv
+    [ -e /sys/bus/pci/devices/$U280_BDF/driver ] || return 0
+    drv=$(basename "$(readlink -f /sys/bus/pci/devices/$U280_BDF/driver)")
+    [ "$drv" = "$DRIVER" ] && return 0
+    log "U280 is bound to $drv: unbinding the U280 from it (the $drv module stays loaded)"
+    echo "$U280_BDF" | sudo tee /sys/bus/pci/devices/$U280_BDF/driver/unbind >/dev/null
 }
 
 setup() {
@@ -63,7 +62,8 @@ setup() {
     log "setup $design ($(md5sum < "$bit" | cut -c1-8)) on $HOST, U280 $U280_BDF"
     [ -e /sys/bus/pci/devices/$U280_PORT ] || die "the U280's root port $U280_PORT is missing on $HOST: the card did not
        link when $HOST booted. Recovery: program it over JTAG, then warm-reboot $HOST (see README)."
-    unload_drivers
+    unload_driver
+    release_u280
     # off the bus while it is reprogrammed (only if it really is the U280)
     u280_here && echo 1 | sudo tee /sys/bus/pci/devices/$U280_BDF/remove >/dev/null
     echo on | sudo tee /sys/bus/pci/devices/$U280_PORT/power/control >/dev/null
@@ -77,31 +77,21 @@ setup() {
     echo 1 | sudo tee /sys/bus/pci/rescan >/dev/null; sleep 2
     u280_here || { log "U280 not back after rescan, reviving its root port"; port_revive; }
     u280_here || die "the U280 did not come back at $U280_BDF (a warm reboot of $HOST is needed; the image stays programmed)"
-    # The rescan makes udev auto-load the system's stock coyote_driver (no IP/MAC parameters).
-    # Let udev finish, unload whatever it loaded, then load ours with the node's identity;
-    # if udev raced us again ("File exists"), unload and retry.
+    # Another driver (e.g. a stock coyote_driver loaded for another card, or Loom's) may claim the
+    # U280 on the rescan: take the U280 alone from it, then load ours with this node's identity and
+    # make sure the U280 is bound to it.
     sudo udevadm settle --timeout=30 2>/dev/null || sleep 5
-    local try
-    for try in 1 2 3; do
-        unload_drivers
-        sudo insmod "$DRIVER_KO" ip_addr=0x${FPGA_IP[$HOST]} mac_addr=${FPGA_MAC[$HOST]} 2>"$RUN_DIR/insmod.err" && break
-        grep -q 'File exists' "$RUN_DIR/insmod.err" || { cat "$RUN_DIR/insmod.err" >&2; die "insmod failed (see dmesg)"; }
-        log "insmod: a coyote_driver was auto-loaded meanwhile, unloading it (try $try)"
-        sudo udevadm settle --timeout=30 2>/dev/null || sleep 5
-    done
-    [ "$(sudo cat /sys/module/coyote_driver/srcversion 2>/dev/null)" = "$(modinfo -F srcversion "$DRIVER_KO")" ] \
-        || die "the loaded coyote_driver is not ours ($DRIVER_KO)"
+    release_u280
+    echo "$DRIVER" | sudo tee /sys/bus/pci/devices/$U280_BDF/driver_override >/dev/null
+    sudo insmod "$DRIVER_KO" ip_addr=0x${FPGA_IP[$HOST]} mac_addr=${FPGA_MAC[$HOST]} || die "insmod failed (see dmesg)"
     sleep 1
-    # the XDMA image reports a serial-controller class code, so the 8250 driver may claim it first
-    local drv; drv=$(basename "$(readlink -f /sys/bus/pci/devices/$U280_BDF/driver 2>/dev/null)" 2>/dev/null)
-    if [ "$drv" != coyote_driver ]; then
-        log "U280 bound to '${drv:-nothing}', rebinding to coyote_driver"
-        [ -n "$drv" ] && [ "$drv" != driver ] && echo "$U280_BDF" | sudo tee /sys/bus/pci/devices/$U280_BDF/driver/unbind >/dev/null
-        echo "$U280_BDF" | sudo tee /sys/bus/pci/drivers/coyote_driver/bind >/dev/null
+    if [ "$(basename "$(readlink -f /sys/bus/pci/devices/$U280_BDF/driver 2>/dev/null)")" != "$DRIVER" ]; then
+        release_u280
+        echo "$U280_BDF" | sudo tee /sys/bus/pci/drivers/$DRIVER/bind >/dev/null
         sleep 1
     fi
     sysfs >/dev/null || die "driver loaded but no single Coyote sysfs entry"
-    [ "$(basename "$(readlink -f /sys/bus/pci/devices/$U280_BDF/driver)")" = coyote_driver ] || die "U280 not bound to coyote_driver"
+    [ "$(basename "$(readlink -f /sys/bus/pci/devices/$U280_BDF/driver)")" = "$DRIVER" ] || die "U280 not bound to $DRIVER"
     log "setup done: $design, device $(cat /sys/bus/pci/devices/$U280_BDF/device), $(sudo cat "$(sysfs)/cyt_attr_ip")"
 }
 
@@ -187,7 +177,7 @@ info() {
 cmd=${1:?usage: node.sh setup|teardown|nstats|hugepages|start|wait-for|stop|info}; shift
 case $cmd in
     setup)     setup "$@" ;;
-    teardown)  unload_drivers ;;
+    teardown)  unload_driver ;;
     nstats)    nstats ;;
     hugepages) hugepages "$@" ;;
     start)     start "$@" ;;

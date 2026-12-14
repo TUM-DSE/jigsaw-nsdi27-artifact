@@ -12,7 +12,7 @@ cd "$(dirname "$0")"
 
 #      name            url                                                               commit
 COMPONENTS="
-Coyote          https://github.com/harshanavkis/Coyote.git                          ffc0df4dcb117daef9336a8d31860a8ea48d50a5
+Coyote          https://github.com/harshanavkis/Coyote.git                          9533c0874ef24ec6d527d67b4dd3060b94e54e8d
 spdm-linux      https://github.com/harshanavkis/spdm-linux.git                      63c92832d3707a9ab971268d3095003815684353
 qemu            https://github.com/maxjae/qemu.git                                  9b855bf9251a7744671c6964de543dd610136317
 jigsaw-ns3-sim  https://github.com/harshanavkis/High-Precision-Congestion-Control.git b12fdb8388e9e2fb5125d01a63294f248514b4bc
