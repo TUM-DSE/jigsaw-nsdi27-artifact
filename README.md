@@ -30,8 +30,10 @@ cd jigsaw-nsdi27-artifact
 
 ## Run
 
-Each script runs the experiments of one figure, plots it into `results/latest/` and prints the
-numbers the paper reports next to the new ones.
+Each script:
+- runs the experiments of one figure (on amy/rose, or locally for the simulations);
+- plots the figure into `results/latest/`;
+- prints the paper's numbers next to the new ones.
 
 | Paper | Command | Time |
 |---|---|---|
@@ -44,8 +46,10 @@ numbers the paper reports next to the new ones.
 | Fig. 10 (simulation) | `experiments/fig10.sh` | ~1 h |
 | Table 4 | `nix-shell shell.nix --run "python3 analysis/tab04.py"` | seconds |
 
-Options of the testbed scripts: `--out DIR` to write somewhere else, `--tries N` (see below),
-`--plot-only` to replot existing results.
+Options of the testbed scripts:
+- `--out DIR`: write results to DIR instead of `results/latest/`;
+- `--tries N`: attempts per configuration (default 5, see below);
+- `--plot-only`: only replot existing results.
 
 ## Failures and retries
 
@@ -74,10 +78,11 @@ Options of the testbed scripts: `--out DIR` to write somewhere else, `--tries N`
 
 ## Rebuilding the bitstreams (optional)
 
-`bitstreams/` holds the five Alveo U280 images the paper's experiments used; the experiments program
-these. To rebuild them from the pinned sources you need Vivado 2023.2 and a U280 license (on the
-testbed: `xilinx-shell`; elsewhere set `VIVADO_SETTINGS=/path/to/Vivado/2023.2/settings64.sh`).
-Each design takes several hours.
+- `bitstreams/` holds the five U280 images the paper used; the experiments program these.
+- Rebuilding needs Vivado 2023.2 and a U280 license:
+  - on the testbed: provided (`xilinx-shell`);
+  - elsewhere: `export VIVADO_SETTINGS=/path/to/Vivado/2023.2/settings64.sh`.
+- Several hours per bitstream.
 
 ```bash
 ./fetch.sh --hw                  # also fetches Coyote's network stack
@@ -91,7 +96,7 @@ Each design takes several hours.
 | `jigsaw_device_controller` | Jigsaw, device server: Figs. 1, 6, 7, 8 | `./build_bitstreams.sh jigsaw_device_controller` |
 | `jigsaw_baseline_rdma` | vfio-fwd and CPU-attached, both servers: Figs. 1, 6 | `./build_bitstreams.sh jigsaw_baseline_rdma` |
 
-`./build_bitstreams.sh` without arguments builds all five. Results go to
-`build/hw/<bitstream>/bitstreams/cyt_top.bit`; add `--install` (e.g.
-`./build_bitstreams.sh --install jigsaw_baseline`) to replace the image in `bitstreams/`, which the
-experiments then use.
+- No argument: builds all five.
+- Output: `build/hw/<bitstream>/bitstreams/cyt_top.bit`.
+- `--install` (e.g. `./build_bitstreams.sh --install jigsaw_baseline`): also replaces the image in
+  `bitstreams/`, so the experiments use it.
