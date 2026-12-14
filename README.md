@@ -37,26 +37,30 @@ numbers the paper reports next to the new ones.
 
 Options of the testbed scripts: `--out DIR` to write somewhere else, `--plot-only` to replot existing results.
 
-Failed runs (e.g. a RoCE lock-up of the FPGA prototype) are retried automatically from freshly
-programmed FPGAs; the logs of every attempt are kept in `results/latest/attempts/`.
+## Failures and retries
+
+- Every attempt starts by reprogramming both FPGAs.
+- An attempt fails if a program does not start, the run times out, or a U280 reports RoCE
+  retransmissions or PSN drops (the prototype's RoCE stack can lock up after retransmissions).
+- Failed attempts are retried, up to 5 times (`--tries N` to change).
+- Logs of every attempt, incl. the RoCE counters (`nstats.log`): `results/latest/attempts/<log>.<n>/`.
+- Rerunning a script skips configurations that already finished.
 
 ## Troubleshooting
 
-- **A run fails repeatedly** (`results/latest/attempts/<log>.<n>/` shows a timeout or nonzero RoCE
-  counters in `nstats.log`): rerun the script; finished configurations are kept and skipped.
-- **"the U280's root port ... is missing"**: the FPGA did not link when the node booted. Program it
-  over JTAG, then warm-reboot the node (the image survives the reboot and the card links):
-  ```bash
-  xilinx-shell -c "vivado -mode batch -nolog -nojournal -source experiments/lib/program_u280.tcl \
-                   -tclargs bitstreams/jigsaw_baseline/cyt_top.bit"
-  sudo systemctl reboot
-  ```
-  Please contact us before rebooting a node.
-- **The nodes also hold a Versal V80 used by others.** Our driver is named `jigsaw_coyote` and binds
-  only the U280; the scripts never unload other drivers. If another driver claims the U280 after
-  reprogramming, the scripts detach the U280 alone from it.
-- **`setup.sh` fails in `debootstrap` or `fetch.sh` in a download**: rerun it; both need network
-  access (Debian mirror, GitHub).
+- **A run fails 5 times**: rerun the script (finished configurations are skipped).
+- **"the U280's root port ... is missing"**: the FPGA did not link at boot.
+  - Program it over JTAG, then warm-reboot the node:
+    ```bash
+    xilinx-shell -c "vivado -mode batch -nolog -nojournal -source experiments/lib/program_u280.tcl \
+                     -tclargs bitstreams/jigsaw_baseline/cyt_top.bit"
+    sudo systemctl reboot
+    ```
+  - Please contact us before rebooting a node.
+- **Other FPGAs on the nodes**: each node also has a Versal V80 used by others.
+  - Our driver (`jigsaw_coyote`) binds only the U280.
+  - The scripts never unload other drivers.
+- **`fetch.sh` or `setup.sh` fails in a download**: rerun it (needs GitHub and the Debian mirror).
 
 ## Rebuilding the bitstreams (optional)
 
