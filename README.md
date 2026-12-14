@@ -2,12 +2,21 @@
 
 Scripts to reproduce the evaluation of *Jigsaw* (NSDI'27).
 
-## Requirements
+## Testbed access (for AE reviewers)
 
-Our two-node testbed, **amy** and **rose** (AMD EPYC 7413, Alveo U280 each, 100 Gbps switch); we give
-reviewers access. Log into either node: it acts as the host server, the other one as the device
-server. You need passwordless `sudo` and `ssh` between the two nodes (`ssh rose` from amy and
-`ssh amy` from rose). Please use the testbed exclusively during your booked slot.
+The testbed experiments need two servers with Alveo U280 FPGAs. We provide ours:
+
+| | |
+|---|---|
+| Nodes | **amy** and **rose**: AMD EPYC 7413 (24 cores), Linux 6.18, one Alveo U280 each |
+| Network | 100 Gbps through a switch |
+| Access | contact us through HotCRP: we create your account (ssh key) and book you a time slot |
+| Exclusive use | one reviewer at a time; do not run anything else on amy or rose during your slot |
+| Provided | passwordless `sudo`, ssh between the nodes, Nix, Vivado hardware manager (`xilinx-shell`) |
+
+- Log into either node: it acts as the host server, the other one as the device server.
+- Check that `ssh rose` works from amy (and `ssh amy` from rose); the scripts drive the other node.
+- The simulations (Figs. 9, 10) and Table 4 need no testbed: any x86-64 Linux machine with Nix.
 
 ## Clone and set up (~25 min)
 
