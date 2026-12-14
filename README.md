@@ -42,10 +42,24 @@ programmed FPGAs; the logs of every attempt are kept in `results/latest/attempts
 
 ## Rebuilding the bitstreams (optional)
 
-`bitstreams/` holds the FPGA images used in the paper. To rebuild them (Vivado 2023.2, several hours
-per design):
+`bitstreams/` holds the five Alveo U280 images the paper's experiments used; the experiments program
+these. To rebuild them from the pinned sources you need Vivado 2023.2 and a U280 license (on the
+testbed: `xilinx-shell`; elsewhere set `VIVADO_SETTINGS=/path/to/Vivado/2023.2/settings64.sh`).
+Each design takes several hours.
 
 ```bash
-./fetch.sh --hw
-./build_bitstreams.sh            # all five; --install replaces the ones in bitstreams/
+./fetch.sh --hw                  # also fetches Coyote's network stack
 ```
+
+| Bitstream | Used by | Rebuild |
+|---|---|---|
+| `jigsaw_baseline` | Baseline (accelerator attached locally): Figs. 6, 7, 8 | `./build_bitstreams.sh jigsaw_baseline` |
+| `jigsaw_minus_nw` | Jigsaw protocol without the network: Fig. 8 | `./build_bitstreams.sh jigsaw_minus_nw` |
+| `jigsaw_host_controller` | Jigsaw, host server: Figs. 1, 6, 7, 8 | `./build_bitstreams.sh jigsaw_host_controller` |
+| `jigsaw_device_controller` | Jigsaw, device server: Figs. 1, 6, 7, 8 | `./build_bitstreams.sh jigsaw_device_controller` |
+| `jigsaw_baseline_rdma` | vfio-fwd and CPU-attached, both servers: Figs. 1, 6 | `./build_bitstreams.sh jigsaw_baseline_rdma` |
+
+`./build_bitstreams.sh` without arguments builds all five. Results go to
+`build/hw/<bitstream>/bitstreams/cyt_top.bit`; add `--install` (e.g.
+`./build_bitstreams.sh --install jigsaw_baseline`) to replace the image in `bitstreams/`, which the
+experiments then use.
