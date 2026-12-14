@@ -40,6 +40,24 @@ Options of the testbed scripts: `--out DIR` to write somewhere else, `--plot-onl
 Failed runs (e.g. a RoCE lock-up of the FPGA prototype) are retried automatically from freshly
 programmed FPGAs; the logs of every attempt are kept in `results/latest/attempts/`.
 
+## Troubleshooting
+
+- **A run fails repeatedly** (`results/latest/attempts/<log>.<n>/` shows a timeout or nonzero RoCE
+  counters in `nstats.log`): rerun the script; finished configurations are kept and skipped.
+- **"the U280's root port ... is missing"**: the FPGA did not link when the node booted. Program it
+  over JTAG, then warm-reboot the node (the image survives the reboot and the card links):
+  ```bash
+  xilinx-shell -c "vivado -mode batch -nolog -nojournal -source experiments/lib/program_u280.tcl \
+                   -tclargs bitstreams/jigsaw_baseline/cyt_top.bit"
+  sudo systemctl reboot
+  ```
+  Please contact us before rebooting a node.
+- **The nodes also hold a Versal V80 used by others.** Our driver is named `jigsaw_coyote` and binds
+  only the U280; the scripts never unload other drivers. If another driver claims the U280 after
+  reprogramming, the scripts detach the U280 alone from it.
+- **`setup.sh` fails in `debootstrap` or `fetch.sh` in a download**: rerun it; both need network
+  access (Debian mirror, GitHub).
+
 ## Rebuilding the bitstreams (optional)
 
 `bitstreams/` holds the five Alveo U280 images the paper's experiments used; the experiments program
