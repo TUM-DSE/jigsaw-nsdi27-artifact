@@ -63,14 +63,14 @@ Options of the testbed scripts:
 ## Troubleshooting
 
 - **A run fails 5 times**: rerun the script (finished configurations are skipped).
-- **"the U280's root port ... is missing"**: the FPGA did not link at boot.
-  - Program it over JTAG, then warm-reboot the node:
-    ```bash
-    xilinx-shell -c "vivado -mode batch -nolog -nojournal -source experiments/lib/program_u280.tcl \
-                     -tclargs bitstreams/jigsaw_baseline/cyt_top.bit"
-    sudo systemctl reboot
-    ```
-  - Please contact us before rebooting a node.
+- **A U280 is off the PCIe bus** (e.g. "the U280's root port ... is missing", or a node crashed):
+  - on the affected node, run `experiments/recover_u280.sh`:
+    - card on the bus: nothing to do;
+    - root port present: wakes it and rescans (no reboot);
+    - root port missing: programs the card over JTAG, then asks for a warm reboot.
+  - Tell us before rebooting, then run `experiments/recover_u280.sh --reboot`
+    (it refuses while others are logged in or their processes are busy).
+  - After the node is back, run `experiments/recover_u280.sh` once more to check.
 - **Other FPGAs on the nodes**: each node also has a Versal V80 used by others.
   - Our driver (`jigsaw_coyote`) binds only the U280.
   - The scripts never unload other drivers.
