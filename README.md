@@ -75,7 +75,7 @@ time. Please book a slot (see HotCRP) and do not run anything else on amy or ros
 
 ```bash
 ssh amy
-git clone <ARTIFACT_URL> jigsaw-nsdi27-artifact && cd jigsaw-nsdi27-artifact
+git clone https://github.com/TUM-DSE/jigsaw-nsdi27-artifact.git && cd jigsaw-nsdi27-artifact
 ./fetch.sh                  # ~3 min
 ./setup.sh                  # ~15 min: builds on amy and (in parallel) on rose
 experiments/fig07.sh        # ~5 min: Figure 7
