@@ -82,19 +82,19 @@ Options of the testbed scripts:
 - Rebuilding needs Vivado 2023.2 and a U280 license:
   - on the testbed: provided (`xilinx-shell`);
   - elsewhere: `export VIVADO_SETTINGS=/path/to/Vivado/2023.2/settings64.sh`.
-- Several hours per bitstream.
+- Build times on our build server: 1.3 h to 4.4 h per bitstream (table below).
 
 ```bash
 ./fetch.sh --hw                  # also fetches Coyote's network stack
 ```
 
-| Bitstream | Used by | Rebuild |
-|---|---|---|
-| `jigsaw_baseline` | Baseline (accelerator attached locally): Figs. 6, 7, 8 | `./build_bitstreams.sh jigsaw_baseline` |
-| `jigsaw_minus_nw` | Jigsaw protocol without the network: Fig. 8 | `./build_bitstreams.sh jigsaw_minus_nw` |
-| `jigsaw_host_controller` | Jigsaw, host server: Figs. 1, 6, 7, 8 | `./build_bitstreams.sh jigsaw_host_controller` |
-| `jigsaw_device_controller` | Jigsaw, device server: Figs. 1, 6, 7, 8 | `./build_bitstreams.sh jigsaw_device_controller` |
-| `jigsaw_baseline_rdma` | vfio-fwd and CPU-attached, both servers: Figs. 1, 6 | `./build_bitstreams.sh jigsaw_baseline_rdma` |
+| Bitstream | Used by | Rebuild | Time |
+|---|---|---|---|
+| `jigsaw_baseline` | Baseline (accelerator attached locally): Figs. 6, 7, 8 | `./build_bitstreams.sh jigsaw_baseline` | ~1.3 h |
+| `jigsaw_minus_nw` | Jigsaw protocol without the network: Fig. 8 | `./build_bitstreams.sh jigsaw_minus_nw` | ~1.4 h |
+| `jigsaw_host_controller` | Jigsaw, host server: Figs. 1, 6, 7, 8 | `./build_bitstreams.sh jigsaw_host_controller` | ~3.5 h |
+| `jigsaw_device_controller` | Jigsaw, device server: Figs. 1, 6, 7, 8 | `./build_bitstreams.sh jigsaw_device_controller` | ~4.0 h |
+| `jigsaw_baseline_rdma` | vfio-fwd and CPU-attached, both servers: Figs. 1, 6 | `./build_bitstreams.sh jigsaw_baseline_rdma` | ~4.4 h |
 
 - No argument: builds all five.
 - Output: `build/hw/<bitstream>/bitstreams/cyt_top.bit`.
