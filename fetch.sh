@@ -32,7 +32,15 @@ fetch() {   # fetch <dir> <url> <commit>
     git -C "$dir" init -q
     git -C "$dir" remote remove origin 2>/dev/null || true
     git -C "$dir" remote add origin "$url"
-    git -C "$dir" -c protocol.version=2 fetch -q --depth 1 origin "$commit"
+    # large shallow fetches (the guest kernel) sometimes get an HTTP/2 stream reset from GitHub:
+    # retry, the later attempts over HTTP/1.1
+    local try ok=0
+    for try in 1 2 3; do
+        if [ $try = 1 ]; then git -C "$dir" -c protocol.version=2 fetch -q --depth 1 origin "$commit" && { ok=1; break; }
+        else git -C "$dir" -c protocol.version=2 -c http.version=HTTP/1.1 fetch -q --depth 1 origin "$commit" && { ok=1; break; }; fi
+        echo "  $dir: fetch attempt $try failed, retrying"; sleep 5
+    done
+    [ $ok = 1 ] || { echo "fetch.sh: could not fetch $dir"; exit 1; }
     git -C "$dir" -c advice.detachedHead=false checkout -q FETCH_HEAD
     [ "$(git -C "$dir" rev-parse HEAD)" = "$commit" ] || { echo "fetch.sh: $dir is not at $commit"; exit 1; }
 }
