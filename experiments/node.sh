@@ -37,13 +37,21 @@ port_revive() {   # wake the U280's root port, take it out of secondary bus rese
     sleep 2; echo 1 | sudo tee /sys/bus/pci/rescan >/dev/null; sleep 2
 }
 
-unload_drivers() {   # any Coyote-family driver (the module name is shared, see README)
-    local m
+unload_drivers() {   # unload Coyote-family drivers, but only if they drive nothing but our U280
+    local m d other
     for m in coyote_driver loom_coyote; do
-        if grep -q "^$m " /proc/modules; then
-            log "unloading $m"
-            sudo rmmod "$m" || die "cannot unload $m (in use?)"
-        fi
+        grep -q "^$m " /proc/modules || continue
+        other=""
+        for d in /sys/bus/pci/drivers/$m/0000:*; do
+            [ -e "$d" ] || continue
+            [ "$(basename "$d")" = "$U280_BDF" ] || other="$other $(basename "$d")"
+        done
+        # The module name is shared by every Coyote build, so a driver bound to another card (e.g. a
+        # V80 someone else is using) cannot coexist with ours: stop rather than unload it.
+        [ -z "$other" ] || die "$m is loaded for another card ($other), possibly another user's: not unloading it.
+       Ask its owner, or free the card, then run again."
+        log "unloading $m"
+        sudo rmmod "$m" || die "cannot unload $m (in use?)"
     done
 }
 
@@ -53,6 +61,8 @@ setup() {
     [ -f "$bit" ] || die "no bitstream $bit"
     [ -f "$DRIVER_KO" ] || die "no driver $DRIVER_KO: run ./setup.sh first"
     log "setup $design ($(md5sum < "$bit" | cut -c1-8)) on $HOST, U280 $U280_BDF"
+    [ -e /sys/bus/pci/devices/$U280_PORT ] || die "the U280's root port $U280_PORT is missing on $HOST: the card did not
+       link when $HOST booted. Recovery: program it over JTAG, then warm-reboot $HOST (see README)."
     unload_drivers
     # off the bus while it is reprogrammed (only if it really is the U280)
     u280_here && echo 1 | sudo tee /sys/bus/pci/devices/$U280_BDF/remove >/dev/null

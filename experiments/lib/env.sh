@@ -37,7 +37,9 @@ U280_PORT=${JIGSAW_U280_PORT:-0000:e0:03.1}
 oob_ip() { getent ahostsv4 "$1" | awk 'NR==1 {print $1}'; }
 
 # NUMA node of the U280 and the CPUs of that node (first hardware thread of each core only).
-u280_node() { local n; n=$(cat /sys/bus/pci/devices/$U280_PORT/numa_node 2>/dev/null); [ "${n:--1}" -ge 0 ] && echo "$n" || echo 0; }
+# (falls back to node 1, the U280's node on both testbed servers, when the card is off the bus;
+#  node.sh setup then stops with an explanation)
+u280_node() { local n; n=$(cat /sys/bus/pci/devices/$U280_PORT/numa_node 2>/dev/null); [ "${n:--1}" -ge 0 ] && echo "$n" || echo 1; }
 node_cores() {
     local node=$1 c
     for c in $(ls -d /sys/devices/system/node/node$node/cpu[0-9]* | sed 's|.*/cpu||' | sort -n); do

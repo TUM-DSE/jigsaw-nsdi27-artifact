@@ -142,6 +142,19 @@ The simulator is deterministic: the numbers match the paper exactly.
 with Vivado 2023.2 from the pinned Coyote sources (byte-identical to those the paper's images were
 built from). Several hours per design; not needed for the evaluation.
 
+## Troubleshooting
+
+- **"the U280's root port ... is missing"**: the card did not link when the node booted. Program it
+  over JTAG (`experiments/node.sh setup jigsaw_baseline` does this before failing), then warm-reboot
+  the node; the programmed image survives the reboot and the card links. Contact us if you cannot
+  reboot.
+- **"coyote_driver is loaded for another card"**: the nodes also hold a Versal V80 that other people
+  use. Every Coyote build names its driver `coyote_driver`, so ours cannot be loaded while theirs is;
+  the scripts never unload a driver that drives another card. Contact us.
+- **A run fails repeatedly** (`attempts/<log>.<n>/` shows a timeout or nonzero RoCE counters):
+  rerun the figure script; finished configurations are kept. If both FPGAs stop answering, see the
+  first point.
+
 ## Expected results
 
 Two full runs (amy host, rose device) against the paper:
