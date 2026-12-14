@@ -44,7 +44,7 @@ Sources (`./fetch.sh`, into `src/`):
 |---|---|---|---|
 | Coyote | github.com/harshanavkis/Coyote | `9533c087` (branch `jigsaw-nsdi27-ae`) | FPGA shell, Jigsaw host/device controllers, all host/device programs, driver |
 | spdm-linux | github.com/harshanavkis/spdm-linux | `63c92832` | guest kernel (Jigsaw guest changes) and the guest benchmark module |
-| qemu | github.com/maxjae/qemu | `9b855bf9` | QEMU with the trapped guest device |
+| qemu | github.com/harshanavkis/jigsaw-nsdi27-qemu (mirror of maxjae/qemu) | `9b855bf9` (branch `disagg-fake-device`) | QEMU with the trapped guest device |
 | jigsaw-ns3-sim | github.com/harshanavkis/High-Precision-Congestion-Control | `b12fdb8` (branch `nsdi27-ae`) | HPCC ns-3 simulator with Jigsaw's request-response replay |
 | network stack | github.com/fpgasystems/fpga-network-stack | `9eda6ce9` | Coyote's RoCE stack (`./fetch.sh --hw`, bitstream builds only) |
 
