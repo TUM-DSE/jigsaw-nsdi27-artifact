@@ -35,7 +35,8 @@ numbers the paper reports next to the new ones.
 | Fig. 10 (simulation) | `experiments/fig10.sh` | ~1 h |
 | Table 4 | `nix-shell shell.nix --run "python3 analysis/tab04.py"` | seconds |
 
-Options of the testbed scripts: `--out DIR` to write somewhere else, `--plot-only` to replot existing results.
+Options of the testbed scripts: `--out DIR` to write somewhere else, `--tries N` (see below),
+`--plot-only` to replot existing results.
 
 ## Failures and retries
 
